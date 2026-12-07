@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Review Intune Device compliance and prepare store remediation lists.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'sha256-2ZurYcQlVqG9+pNbeg/k+F+TF8QtvMuJOs42hS6Yk6g='; script-src 'sha256-43U2CwqfLa483Sj31kRiSP9nHUIEPtMFSw0Ia779hgw='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'sha256-9uejxd3ZQ2hVflnM0Zet1M8m1rHjJVD6xht7RG8bwA4='; script-src 'sha256-43U2CwqfLa483Sj31kRiSP9nHUIEPtMFSw0Ia779hgw='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <style>:root {
   color-scheme: light;
   --background: #f5f7fb;
@@ -48,7 +48,6 @@ h1, h2, p { margin: 0; }
 .side-link.selected { border-color: #374160; }
 .side-link.selected .glyph { color: #b7adff; }
 .sidebar-bottom { margin-top: auto; }
-.privacy { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding: 15px 10px 2px; border-top: 1px solid #334057; color: #bfcbe1; font-size: .82rem; }
 
 main { margin-left: 228px; min-width: 0; }
 .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 65px; padding: 0 32px; border-bottom: 1px solid var(--line); background: #fbfcff; }
@@ -159,8 +158,6 @@ tbody tr:hover { background: #f7f9fe; }
 .list { border: 1.5px solid currentColor; border-radius: 3px; }
 .list::after { content: ""; position: absolute; top: 4px; left: 3px; right: 3px; height: 1px; background: currentColor; box-shadow: 0 4px currentColor; }
 .help { display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font-size: .68rem; line-height: 1; }
-.lock { width: 13px; height: 10px; margin: 4px 3px 0 0; border: 1.5px solid currentColor; border-radius: 2px; }
-.lock::before { content: ""; position: absolute; top: -6px; left: 1.5px; width: 7px; height: 5px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 5px 5px 0 0; }
 .shield { width: 13px; height: 14px; border: 1.5px solid currentColor; border-radius: 4px 4px 7px 7px; }
 .shield::after, .check::after { content: ""; position: absolute; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .shield::after { top: 2px; left: 3px; width: 4px; height: 6px; }
@@ -284,7 +281,6 @@ button.chart-legend-row:hover, button.chart-legend-row[aria-pressed="true"] { bo
     </div>
     <div class="sidebar-bottom">
       <button type="button" class="side-link" id="guide-button"><span class="glyph help" aria-hidden="true">?</span>Import guide</button>
-      <div class="privacy"><span class="glyph lock" aria-hidden="true"></span><span>Private workspace</span></div>
     </div>
   </aside>
   <main id="main" tabindex="-1">
