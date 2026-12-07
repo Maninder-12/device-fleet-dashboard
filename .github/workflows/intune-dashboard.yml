@@ -1,0 +1,74 @@
+name: Refresh private Intune dashboard
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: intune-dashboard-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.ref_type == 'branch' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (vars.ENTRA_TENANT_ID != '' && vars.ENTRA_CLIENT_ID != ''))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify private Pages before reading Intune
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Test-PrivatePages.ps1
+      - name: Pull iPad inventory and build index.html
+        shell: pwsh
+        env:
+          ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID }}
+          ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+        run: |
+          $snapshot = Join-Path $env:RUNNER_TEMP 'intune-snapshot.json'
+          try {
+            ./scripts/Sync-Intune.ps1 -OutputPath $snapshot
+            ./scripts/Build-Dashboard.ps1 -SnapshotPath $snapshot
+          } finally {
+            Remove-Item -LiteralPath $snapshot -Force -ErrorAction SilentlyContinue
+          }
+      - name: Upload HTML for Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify private Pages before publishing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Test-PrivatePages.ps1
+      - name: Deploy to private Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

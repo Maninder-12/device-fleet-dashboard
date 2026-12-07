@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Review Intune iPad compliance and prepare store remediation lists.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="./dashboard.css">
+  <title>iPad Fleet Compliance</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <aside class="sidebar" aria-label="Intune workspace">
+    <a class="brand" href="#main">
+      <span class="brand-mark"><span class="glyph tablet" aria-hidden="true"></span></span>
+      <span><strong>Intune Fleet</strong><small>Device management</small></span>
+    </a>
+    <div class="nav-block">
+      <p class="nav-label">Workspace</p>
+      <nav aria-label="Dashboard sections">
+        <a class="side-link selected" href="#main" id="overview-link" aria-current="location"><span class="glyph grid" aria-hidden="true"></span>Overview</a>
+        <a class="side-link" href="#inventory" id="inventory-link"><span class="glyph list" aria-hidden="true"></span>Device inventory</a>
+      </nav>
+    </div>
+    <div class="sidebar-bottom">
+      <button type="button" class="side-link" id="guide-button"><span class="glyph help" aria-hidden="true">?</span>Import guide</button>
+      <div class="privacy"><span class="glyph lock" aria-hidden="true"></span><span>Private workspace</span></div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Device management</span><span aria-hidden="true">/</span><strong>iPad compliance</strong></div>
+      <button type="button" class="compact-guide button quiet" id="compact-guide">Import guide</button>
+    </header>
+    <div class="workspace">
+      <section class="intro" aria-labelledby="title">
+        <div>
+          <h1 id="title">iPad Fleet Compliance</h1>
+          <p>Review compliance across stores and prepare your remediation list.</p>
+        </div>
+        <div class="intro-actions">
+          <button type="button" class="button secondary" id="sample-button">Load sample</button>
+          <button type="button" class="button primary" id="import-button"><span class="glyph transfer upload" aria-hidden="true"></span>Import CSV</button>
+          <input type="file" id="csv-file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+        </div>
+      </section>
+
+      <div class="source-strip" aria-label="Current data source">
+        <div class="source-left">
+          <span id="source-tag" class="source-tag">Sample data</span>
+          <span id="source-name">Demo inventory</span>
+          <span id="source-summary" class="source-summary"></span>
+          <time id="last-refresh" class="source-summary" hidden></time>
+        </div>
+        <div class="local-note"><span class="glyph shield" aria-hidden="true"></span>Imported CSV stays in this browser</div>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section class="summary" aria-labelledby="summary-title">
+        <div class="section-heading">
+          <h2 id="summary-title">Compliance overview</h2>
+          <span id="overview-scope" class="section-meta">Company inventory</span>
+        </div>
+        <div class="metrics" aria-label="Filter by compliance state">
+          <button type="button" class="metric" data-status="" aria-pressed="true">
+            <span class="metric-top"><span class="metric-label">Total iPads</span><span class="metric-icon tone-blue"><span class="glyph tablet" aria-hidden="true"></span></span></span>
+            <strong id="metric-total">0</strong><span class="metric-caption">All compliance states</span>
+          </button>
+          <button type="button" class="metric" data-status="noncompliant" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">Noncompliant</span><span class="metric-icon tone-red" aria-hidden="true">!</span></span>
+            <strong id="metric-noncompliant">0</strong><span class="metric-caption">Requires remediation</span>
+          </button>
+          <button type="button" class="metric" data-status="inGracePeriod" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">In grace period</span><span class="metric-icon tone-amber"><span class="glyph clock" aria-hidden="true"></span></span></span>
+            <strong id="metric-grace">0</strong><span class="metric-caption">Review before the deadline</span>
+          </button>
+          <button type="button" class="metric" data-status="compliant" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">Compliant</span><span class="metric-icon tone-green"><span class="glyph check" aria-hidden="true"></span></span></span>
+            <strong id="metric-compliant">0</strong><span class="metric-caption">Meets compliance policies</span>
+          </button>
+        </div>
+
+        <section class="compliance-chart" aria-labelledby="chart-title">
+          <h3 id="chart-title">Compliance breakdown</h3>
+          <div class="chart-layout">
+            <div class="chart-ring">
+              <canvas id="compliance-pie" width="352" height="352" role="img" aria-label="Compliance breakdown"></canvas>
+              <div class="chart-total" aria-hidden="true"><strong id="chart-total">0</strong><span>iPads</span></div>
+            </div>
+            <div class="chart-legend" id="chart-legend" role="group" aria-label="Compliance counts and percentages"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="inventory" id="inventory" aria-labelledby="inventory-title" tabindex="-1">
+        <div class="inventory-head">
+          <div>
+            <h2 id="inventory-title">Device inventory</h2>
+            <p id="inventory-description">Company-owned devices from this CSV.</p>
+          </div>
+          <div class="export-control">
+            <button type="button" class="button secondary export-button" id="export-button" aria-describedby="export-summary"><span class="glyph transfer download" aria-hidden="true"></span>Export remediation<span id="export-count" class="export-count">0</span></button>
+            <span id="export-summary" class="sr-only"></span>
+          </div>
+        </div>
+
+        <div class="scope-switch" role="group" aria-label="Ownership view">
+          <button type="button" class="scope-button" data-ownership="company" aria-pressed="true">Company <span id="count-company" class="scope-count">0</span></button>
+          <button type="button" class="scope-button" data-ownership="personal" aria-pressed="false">Personal <span id="count-personal" class="scope-count">0</span></button>
+          <button type="button" class="scope-button" data-ownership="unknown" aria-pressed="false">Needs review <span id="count-unknown" class="scope-count">0</span></button>
+        </div>
+
+        <div class="filters" role="group" aria-label="Inventory filters">
+          <label class="filter search-filter">
+            <span>Search devices</span>
+            <span class="search-box"><span class="glyph search" aria-hidden="true"></span><input id="search" type="search" placeholder="Name, serial, or ID"></span>
+          </label>
+          <label class="filter"><span>Store</span><span class="select-box"><select id="store-filter"><option value="">All stores</option></select></span></label>
+          <label class="filter"><span>Compliance state</span><span class="select-box"><select id="status-filter"><option value="">All states</option></select></span></label>
+          <label class="filter"><span>Device group</span><span class="select-box"><select id="group-filter"><option value="">All groups</option></select></span></label>
+          <button type="button" id="reset-filters" class="button quiet reset-button" disabled>Clear filters</button>
+        </div>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Device results">
+          <table>
+            <caption class="sr-only">iPad compliance results</caption>
+            <thead><tr>
+              <th scope="col">Device</th>
+              <th scope="col">Store</th>
+              <th scope="col">Device group</th>
+              <th scope="col">Compliance state</th>
+              <th scope="col">Last check-in</th>
+            </tr></thead>
+            <tbody id="device-rows"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <p id="result-summary" aria-live="polite"></p>
+          <div class="pagination" role="group" aria-label="Device result pages">
+            <button id="previous-page" type="button" class="button small-button" aria-label="Previous page"><span class="chevron previous" aria-hidden="true"></span></button>
+            <span id="page-label"></span>
+            <button id="next-page" type="button" class="button small-button" aria-label="Next page"><span class="chevron next" aria-hidden="true"></span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-head"><h2 id="guide-title">Import guide</h2><button type="button" class="button small-button" id="close-guide" aria-label="Close import guide">×</button></div>
+    <p>Export a CSV from <strong>Intune → Devices → All devices</strong> and import it here. The dashboard reads the file locally for this session. Reload the page to return to the published inventory or the sample inventory in the demo.</p>
+    <dl>
+      <dt>Required columns</dt>
+      <dd>Device Name and Compliance State. The dashboard also recognizes common Intune headers such as DeviceName and CompliantState.</dd>
+      <dt>iPad identification and ownership</dt>
+      <dd>Include Model, OS, and Ownership when available. The dashboard can also recognize iPad device names. Missing or unrecognized ownership goes to Needs review.</dd>
+      <dt>Store and group filters</dt>
+      <dd>Add Store and Device Group columns for exact values. Separate multiple groups with a semicolon or pipe. The dashboard can use store names or codes in device names, and uses Device Category or recognizable inventory labels such as Zipline and Clipboard when group data is absent.</dd>
+      <dt>Remediation export</dt>
+      <dd>Exports Noncompliant and InGracePeriod iPads from the active ownership view and filters. Include Last Check-in and In Grace Period Until in the input CSV to carry those dates into the export.</dd>
+    </dl>
+  </dialog>
+  <script type="application/json" id="dashboard-snapshot">null</script>
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
