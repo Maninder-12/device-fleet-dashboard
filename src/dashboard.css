@@ -103,7 +103,7 @@ h2 { font-size: 1.2rem; line-height: 1.3; font-weight: 730; letter-spacing: -.02
 .scope-button[aria-pressed="true"] { color: var(--accent-deep); border-color: var(--accent); }
 .scope-count { min-width: 23px; padding: 2px 5px; border-radius: 6px; background: #eef1f7; text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .scope-button[aria-pressed="true"] .scope-count { background: var(--soft-accent); }
-.filters { display: grid; grid-template-columns: minmax(145px, 1.35fr) repeat(3, minmax(121px, 1fr)) auto; gap: 10px; align-items: end; padding: 14px 18px 16px; }
+.filters { display: grid; grid-template-columns: minmax(145px, 1.35fr) repeat(5, minmax(100px, 1fr)) auto; gap: 10px; align-items: end; padding: 14px 18px 16px; }
 .filter { display: grid; gap: 6px; min-width: 0; font-size: .875rem; font-weight: 650; }
 .search-box, .select-box { position: relative; display: block; }
 .filter input, .filter select { display: block; min-height: 40px; width: 100%; padding: 8px 10px; border: 1px solid #d9e1ec; border-radius: 7px; background: #fff; color: var(--ink); font-weight: 480; }
@@ -207,7 +207,9 @@ dialog dl { margin: 0; }
   --chart-compliant: #18825c;
   --chart-noncompliant: #c83558;
   --chart-inGracePeriod: #bd750d;
-  --chart-other: #6b789f;
+  --chart-notApplicable: #64748b;
+  --chart-pendingEvaluation: #785ab8;
+  --chart-other: #344155;
   --chart-track: #ebeff6;
   margin-top: 14px;
   padding: 17px 20px 19px;
@@ -244,6 +246,8 @@ button.chart-legend-row:hover, button.chart-legend-row[aria-pressed="true"] { bo
 .chart-compliant .chart-legend-dot { background: var(--chart-compliant); }
 .chart-noncompliant .chart-legend-dot { background: var(--chart-noncompliant); }
 .chart-inGracePeriod .chart-legend-dot { background: var(--chart-inGracePeriod); }
+.chart-notApplicable .chart-legend-dot { background: var(--chart-notApplicable); }
+.chart-pendingEvaluation .chart-legend-dot { background: var(--chart-pendingEvaluation); }
 .chart-legend-count, .chart-legend-share { text-align: right; font-variant-numeric: tabular-nums; }
 .chart-legend-count { font-weight: 680; }
 .chart-legend-share { color: var(--muted); }

@@ -1,4 +1,4 @@
-import {choices, filterDevices, importDevices, readCsvFile, remediationCsv, remediationRows, statuses} from './fleet.js';
+import {choices, filterDevices, importDevices, mergeDevices, platformLabels, sourceLabels, readCsvFile, remediationCsv, remediationRows, statuses} from './fleet.js';
 import {sampleCsv} from './sample.js';
 
 const byId = id => document.getElementById(id);
@@ -6,14 +6,16 @@ const controls = {
   search: byId('search'),
   store: byId('store-filter'),
   status: byId('status-filter'),
+  platform: byId('platform-filter'),
+  source: byId('provider-filter'),
   group: byId('group-filter')
 };
 const ownershipButtons = document.querySelectorAll('[data-ownership]');
 const metricButtons = document.querySelectorAll('[data-status]');
 const descriptions = {
-  company: ['Company inventory', 'Company-owned iPads in this inventory.'],
-  personal: ['Personal devices', 'Personally owned iPads in this inventory.'],
-  unknown: ['Needs review', 'iPads with missing or unrecognized ownership.']
+  company: ['Company inventory', 'Company-owned devices in the current inventory.'],
+  personal: ['Personal devices', 'Personally owned devices in this inventory.'],
+  unknown: ['Needs review', 'devices with missing or unrecognized ownership.']
 };
 const state = {
   dataset: importDevices(sampleCsv),
@@ -33,6 +35,8 @@ const chartLabels = new Map([
   ['compliant', statuses.compliant.label],
   ['noncompliant', statuses.noncompliant.label],
   ['inGracePeriod', statuses.inGracePeriod.label],
+  ['notApplicable', statuses.notApplicable.label],
+  ['pendingEvaluation', statuses.pendingEvaluation.label],
   ['other', 'Other states']
 ]);
 const chartEntries = new Map();
@@ -71,23 +75,25 @@ function refreshOptions(devices) {
   updateOptions(controls.store, 'All stores', storeOptions);
   updateOptions(controls.group, 'All groups', groupOptions);
   updateOptions(controls.status, 'All states', stateOptions);
+  updateOptions(controls.platform, 'All platforms', choices(devices, 'platform').map(value => [value, platformLabels[value]]));
+  updateOptions(controls.source, 'All sources', choices(devices, 'source').map(value => [value, sourceLabels[value]]));
 }
 
 function renderSource() {
   const sourceTag = byId('source-tag');
-  sourceTag.textContent = state.sample ? 'Sample data' : state.refreshedAt ? 'Intune snapshot' : 'Imported CSV';
+  sourceTag.textContent = state.sample ? 'Sample data' : state.refreshedAt ? 'Inventory snapshot' : 'Imported CSV';
   sourceTag.classList.toggle('imported', !state.sample);
   byId('source-name').textContent = state.source;
   const refreshed = byId('last-refresh');
   refreshed.hidden = !state.refreshedAt;
   if (state.refreshedAt) {
     refreshed.dateTime = state.refreshedAt.toISOString();
-    refreshed.textContent = 'Last updated ' + new Intl.DateTimeFormat(undefined, {
+    refreshed.textContent = 'Snapshot built ' + new Intl.DateTimeFormat(undefined, {
       dateStyle: 'medium', timeStyle: 'short'
     }).format(state.refreshedAt);
   }
   const {devices, skipped} = state.dataset;
-  byId('source-summary').textContent = number.format(devices.length) + ' iPads'
+  byId('source-summary').textContent = number.format(devices.length) + ' devices'
     + (skipped ? ' · ' + number.format(skipped) + (skipped === 1 ? ' row skipped' : ' rows skipped') : '');
   const counts = {company: 0, personal: 0, unknown: 0};
   for (const device of devices) counts[device.ownership]++;
@@ -149,7 +155,7 @@ function renderComplianceChart(total, totals, activeStatus) {
     const ratio = total ? quantity / total : 0;
     const formattedCount = number.format(quantity);
     const formattedShare = percent.format(ratio);
-    row.hidden = status === 'other' && quantity === 0;
+    row.hidden = !quantity && ['other', 'notApplicable', 'pendingEvaluation'].includes(status);
     count.textContent = formattedCount;
     share.textContent = formattedShare;
     if (status !== 'other') row.setAttribute('aria-pressed', status === activeStatus);
@@ -162,12 +168,12 @@ function renderComplianceChart(total, totals, activeStatus) {
   }
 
   byId('chart-total').textContent = number.format(total);
-  canvas.setAttribute('aria-label', total ? description.join(', ') : 'No iPads match the current filters');
+  canvas.setAttribute('aria-label', total ? description.join(', ') : 'No devices match the current filters');
 }
 
 function renderMetrics(devices, filters) {
   const scoped = filterDevices(devices, {...filters, status: ''});
-  const totals = {noncompliant: 0, inGracePeriod: 0, compliant: 0, other: 0};
+  const totals = Object.fromEntries([...chartLabels.keys()].map(status => [status, 0]));
   for (const device of scoped) {
     const status = Object.hasOwn(totals, device.status) ? device.status : 'other';
     totals[status]++;
@@ -185,7 +191,8 @@ function deviceRow(device) {
   const name = element('td', 'device-cell');
   const details = element('div');
   details.append(element('span', 'device-title', device.name));
-  if (device.serial || device.id) details.append(element('span', 'device-detail', device.serial || device.id));
+  details.append(element('span', 'device-detail',
+    [platformLabels[device.platform], sourceLabels[device.source], device.serial || device.id].filter(Boolean).join(' · ')));
   const icon = element('span', 'device-icon');
   icon.setAttribute('aria-hidden', 'true');
   icon.append(element('span', 'glyph tablet'));
@@ -208,7 +215,7 @@ function emptyRow(scopeHasDevices) {
   const row = element('tr');
   const cell = element('td', 'empty-cell');
   cell.colSpan = 5;
-  cell.append(element('strong', '', scopeHasDevices ? 'No iPads match these filters' : 'No iPads in this ownership view'));
+  cell.append(element('strong', '', scopeHasDevices ? 'No devices match these filters' : 'No devices in this ownership view'));
   cell.append(scopeHasDevices ? 'Clear or change your filters to see more devices.' : 'Choose another ownership view or import a different CSV.');
   row.append(cell);
   return row;
@@ -222,8 +229,8 @@ function renderTable(matches, devices, filters) {
   const rows = matches.slice(start, end).map(deviceRow);
   byId('device-rows').replaceChildren(...(rows.length ? rows : [emptyRow(devices.length > 0)]));
   byId('result-summary').textContent = matches.length
-    ? 'Showing ' + number.format(start + 1) + '–' + number.format(end) + ' of ' + number.format(matches.length) + ' iPads'
-    : '0 iPads shown';
+    ? 'Showing ' + number.format(start + 1) + '–' + number.format(end) + ' of ' + number.format(matches.length) + ' devices'
+    : '0 devices shown';
   byId('page-label').textContent = pages ? state.page + ' / ' + pages : '0 / 0';
   byId('previous-page').disabled = state.page <= 1;
   byId('next-page').disabled = state.page >= pages;
@@ -286,14 +293,17 @@ byId('csv-file').addEventListener('change', async event => {
     const source = await readCsvFile(file);
     if (revision !== state.importRevision) return;
     const dataset = importDevices(source);
-    useDataset(dataset, file.name, false);
+    const prior = state.sample ? [] : state.dataset.devices;
+    const merged = mergeDevices(prior, dataset.devices);
+    const label = choices(merged, 'source').map(value => sourceLabels[value]).join(' + ');
+    useDataset({...dataset, devices: merged}, label, false);
     const needsReview = dataset.devices.filter(device => device.ownership === 'unknown').length;
     const skipped = dataset.skipped;
     const noCompany = !dataset.devices.some(device => device.ownership === 'company');
     const messages = ['CSV imported.'];
-    if (skipped) messages.push(number.format(skipped) + (skipped === 1 ? ' row did' : ' rows did') + ' not identify an iPad.');
-    if (needsReview) messages.push(number.format(needsReview) + (needsReview === 1 ? ' iPad has' : ' iPads have') + ' unverified ownership.');
-    if (noCompany) messages.push('Open Personal or Needs review to view the imported iPads.');
+    if (skipped) messages.push(number.format(skipped) + (skipped === 1 ? ' row did' : ' rows did') + ' not identify a supported device.');
+    if (needsReview) messages.push(number.format(needsReview) + (needsReview === 1 ? ' device has' : ' devices have') + ' unverified ownership.');
+    if (noCompany) messages.push('Open Personal or Needs review to view the imported devices.');
     notify(messages.join(' '));
   } catch (error) {
     if (revision === state.importRevision) notify('Import failed. ' + error.message, true);
@@ -345,7 +355,7 @@ byId('export-button').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([contents], {type: 'text/csv;charset=utf-8'}));
   const link = element('a');
   link.href = url;
-  link.download = 'ipad-remediation-' + state.ownership + (state.sample ? '-sample' : '') + '.csv';
+  link.download = 'device-remediation-' + state.ownership + (state.sample ? '-sample' : '') + '.csv';
   document.body.append(link);
   link.click();
   link.remove();
@@ -374,10 +384,12 @@ if (snapshot) {
   try {
     const refreshedAt = new Date(snapshot.fetchedAt);
     if (!Number.isFinite(refreshedAt.getTime())) throw new Error('Missing refresh timestamp');
-    useDataset(importDevices(snapshot.csv, {allowEmpty: true}), 'Microsoft Intune', false, refreshedAt);
+    const dataset = importDevices(snapshot.csv, {allowEmpty: true});
+    const label = choices(dataset.devices, 'source').map(value => sourceLabels[value]).join(' + ') || 'Device inventory';
+    useDataset(dataset, label, false, refreshedAt);
   } catch {
-    useDataset({devices: [], skipped: 0}, 'Microsoft Intune', false);
-    notify('The Intune snapshot could not be read.', true);
+    useDataset({devices: [], skipped: 0}, 'Device inventory', false);
+    notify('The inventory snapshot could not be read.', true);
   }
 } else {
   useDataset(state.dataset, state.source, state.sample);

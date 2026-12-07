@@ -4,6 +4,8 @@ const fields = {
   serial: ['Serial Number', 'Serial', 'Device Serial Number'],
   id: ['Device ID', 'Intune Device ID', 'Managed Device ID'],
   compliance: ['Compliance State', 'Compliant State', 'Compliance Status', 'Compliance', 'Device Compliance'],
+  source: ['Management Source', 'MDM Provider'],
+  enrollment: ['Enrollment Type'],
   ownership: ['Ownership', 'Owner Type', 'Device Ownership', 'Managed Device Owner Type', 'Ownership Type'],
   model: ['Model', 'Device Model', 'Hardware Model', 'Product Name'],
   platform: ['OS', 'Operating System', 'Platform', 'OS Description', 'Device OS'],
@@ -11,20 +13,21 @@ const fields = {
   store: ['Store', 'Store Name', 'Store Code', 'Location', 'Site', 'Branch'],
   groups: ['Device Group', 'Device Groups', 'Device Group Name', 'Group', 'Groups', 'Group Name', 'Entra Groups'],
   category: ['Device Category', 'Device Category Name', 'Category Name', 'Category'],
-  lastCheckIn: ['Last Check-in', 'Last Contact', 'Last Sync', 'Last Sync Date Time', 'Last Check-in Date Time'],
-  graceUntil: ['In Grace Period Until', 'Grace Period Until', 'Compliance Grace Period Expiration Date Time']
+  lastCheckIn: ['Last Check-in', 'Last Contact', 'Last Sync', 'Last Sync Date Time', 'Last Check-in Date Time', 'Last Seen On', 'Last Seen'],
+  graceUntil: ['In Grace Period Until', 'Grace Period Until', 'Compliance Grace Period Expiration', 'Compliance Grace Period Expiration Date Time']
 };
 
 const storeNames = {
   EM: 'East Meadow', GV: 'Greenvale', HQ: 'HQ', MAS: 'Massapequa', MEL: 'Melville',
-  MP: 'Morris Plains', NB: 'North Babylon', PW: 'Port Washington', RM: 'Ramsey',
-  TF: 'Tinton Falls', YH: 'Yorktown Heights'
+  MP: 'Morris Plains', MV: 'Melville', NB: 'North Babylon', PW: 'Port Washington', RM: 'Ramsey',
+  TF: 'Tinton Falls', YH: 'Yorktown Heights', YT: 'Yorktown Heights'
 };
 const key = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 const storesByKey = new Map(Object.entries(storeNames).flatMap(([code, store]) => [
   [key(code), store], [key(store), store]
 ]));
-const storePatterns = Object.values(storeNames)
+const storeCodes = new Set([...Object.keys(storeNames), 'LV', 'MS', 'PJ', 'SM', 'ST', 'SV']);
+const storePatterns = [...new Set(Object.values(storeNames))]
   .map(store => ({store, pattern: new RegExp('\\b' + store.replaceAll(' ', '[\\s_-]+') + '\\b', 'i')}));
 const unnamed = /^(unknown|unassigned|not assigned|not available|n\/a|none|null|--)$/i;
 const collator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
@@ -35,6 +38,7 @@ export const statuses = {
   compliant: {label: 'Compliant'},
   unknown: {label: 'Unknown'},
   notEvaluated: {label: 'Not evaluated'},
+  pendingEvaluation: {label: 'Pending evaluation'},
   notApplicable: {label: 'Not applicable'},
   conflict: {label: 'Conflict'},
   error: {label: 'Error'},
@@ -46,7 +50,7 @@ const statusAliases = new Map(Object.entries(statuses).flatMap(([id, entry]) => 
   [key(id), id], [key(entry.label), id]
 ]).concat([
   ['ingrace', 'inGracePeriod'], ['graceperiod', 'inGracePeriod'],
-  ['notcompliant', 'noncompliant'], ['complianceerror', 'error']
+  ['notcompliant', 'noncompliant'], ['complianceerror', 'error'], ['na', 'notApplicable']
 ]));
 
 export function parseCsv(text) {
@@ -140,7 +144,7 @@ function getStore(explicit, names) {
     const fullName = storePatterns.find(({pattern}) => pattern.test(name));
     if (fullName) return fullName.store;
     const code = name.match(/\bUG\s*\d+\s*[-_–—]?\s*([a-z]{2,3})(?=[\s_–—-]|$)/i)?.[1];
-    if (code) return storesByKey.get(key(code)) ?? code.toUpperCase();
+    if (code && storeCodes.has(code.toUpperCase())) return storesByKey.get(key(code)) ?? code.toUpperCase();
   }
   return '';
 }
@@ -164,18 +168,33 @@ function getOwnership(value) {
   return 'unknown';
 }
 
-function isIpad({name, managementName, model, platform, deviceType}) {
+export const platformLabels = {ipad: 'iPad', android: 'Android'};
+export const sourceLabels = {intune: 'Intune', scalefusion: 'Scalefusion'};
+
+function getPlatform({name, managementName, model, platform, deviceType}) {
+  if (/\bandroid/i.test(platform)) return 'android';
   const hint = [model, platform, deviceType].join(' ');
-  if (/\b(?:ipad|ipados)(?:\b|(?=\d))/i.test(hint)) return true;
-  if (/\b(?:iphone|ipod|android|macos|macbook|windows|linux|chromeos)(?:\b|(?=\d))/i.test(hint)) return false;
-  return /\bipad(?:\b|(?=\d))|^pad\s*[-–—]\s*ug\s*\d/i.test(name + ' ' + managementName);
+  if (/\b(?:ipad|ipados)(?:\b|(?=\d))/i.test(hint)) return 'ipad';
+  if (/\bandroid/i.test(hint)) return 'android';
+  if (/\b(?:iphone|ipod|macos|macbook|windows|linux|chromeos)(?:\b|(?=\d))/i.test(hint)) return '';
+  return /\bipad(?:\b|(?=\d))|^pad\s*[-–—]\s*ug\s*\d/i.test(name + ' ' + managementName) ? 'ipad' : '';
+}
+
+function getSource(value, fallback) {
+  const normalized = key(value);
+  if (normalized === 'scalefusion') return 'scalefusion';
+  if (normalized === 'intune' || normalized === 'microsoftintune') return 'intune';
+  return fallback;
 }
 
 export function importDevices(text, {allowEmpty = false} = {}) {
   const [headers, ...records] = parseCsv(text);
   const columns = matchFields(headers);
+  const headerKeys = new Set(headers.map(key));
+  const fallbackSource = ['lastseenon', 'enrollmenttype', 'compliancestatus'].every(field => headerKeys.has(field))
+    ? 'scalefusion' : 'intune';
   if (!columns.name.length || !columns.compliance.length) {
-    throw new Error('Include Device Name and Compliance State columns. Intune column aliases such as DeviceName and CompliantState are accepted.');
+    throw new Error('Include the device name and compliance status columns from Intune or Scalefusion.');
   }
   if (!records.length && !allowEmpty) throw new Error('The CSV contains headers but no device rows.');
 
@@ -184,25 +203,29 @@ export function importDevices(text, {allowEmpty = false} = {}) {
   for (const record of records) {
     const values = Object.fromEntries(Object.entries(columns)
       .map(([field, indexes]) => [field, valueFor(record, indexes)]));
-    if (!values.name || !isIpad(values)) {
+    const platform = getPlatform(values);
+    if (!values.name || !platform) {
       skipped++;
       continue;
     }
     const names = [values.name, values.managementName].filter(Boolean);
+    const source = getSource(values.source, fallbackSource);
     devices.push({
       name: values.name,
       serial: values.serial,
       id: values.id,
+      platform,
+      source,
       store: getStore(values.store, names),
       groups: getGroups(values.groups, values.category, names),
-      ownership: getOwnership(values.ownership),
+      ownership: getOwnership(values.ownership || (source === 'scalefusion' ? values.enrollment : '')),
       status: values.compliance ? statusAliases.get(key(values.compliance)) ?? 'other' : 'unknown',
       rawStatus: values.compliance,
       lastCheckIn: values.lastCheckIn,
       graceUntil: values.graceUntil
     });
   }
-  if (!devices.length && !allowEmpty) throw new Error('No iPads were identified. Include iPad model, iPadOS, or recognizable iPad device names.');
+  if (!devices.length && !allowEmpty) throw new Error('No iPad or Android devices were identified. Include the OS or device model.');
   const groups = new Map();
   const stores = new Map();
   for (const device of devices) {
@@ -213,7 +236,7 @@ export function importDevices(text, {allowEmpty = false} = {}) {
     if (!stores.has(device.store.toLowerCase())) stores.set(device.store.toLowerCase(), device.store);
     device.store = stores.get(device.store.toLowerCase());
   }
-  devices.sort((first, second) => compareDevices(first, second));
+  devices.sort(compareDevices);
   return {devices, skipped};
 }
 
@@ -230,13 +253,20 @@ function compareDevices(first, second) {
     || collator.compare(first.name, second.name);
 }
 
-export function filterDevices(devices, {ownership, store, group, status, search}) {
+export function mergeDevices(previous, incoming) {
+  const sources = new Set(incoming.map(device => device.source));
+  return [...previous.filter(device => !sources.has(device.source)), ...incoming].sort(compareDevices);
+}
+
+export function filterDevices(devices, {ownership, store, group, status, platform, source, search}) {
   const term = search?.trim().toLowerCase();
   return devices.filter(device =>
     (!ownership || device.ownership === ownership)
     && (!store || device.store === (store === '\0' ? '' : store))
     && (!group || (group === '\0' ? !device.groups.length : device.groups.includes(group)))
     && (!status || device.status === status)
+    && (!platform || device.platform === platform)
+    && (!source || device.source === source)
     && (!term || [device.name, device.serial, device.id, device.store, ...device.groups]
       .some(value => value.toLowerCase().includes(term))));
 }
@@ -259,12 +289,14 @@ function csvCell(value) {
 export const ownershipLabels = {company: 'Company', personal: 'Personal', unknown: 'Unverified'};
 
 export function remediationCsv(devices) {
-  const headers = ['Store', 'Device Name', 'Serial Number', 'Intune Device ID', 'Device Group',
+  const headers = ['Store', 'Device Name', 'Platform', 'Management Source', 'Serial Number', 'Device ID', 'Device Group',
     'Ownership', 'Compliance State', 'Last Check-in', 'Grace Period Until', 'Follow-up'];
   const records = remediationRows(devices).map(device => [
-    device.store, device.name, device.serial, device.id, device.groups.join('; '),
+    device.store, device.name, platformLabels[device.platform], sourceLabels[device.source],
+    device.serial, device.id, device.groups.join('; '),
     ownershipLabels[device.ownership], device.status === 'inGracePeriod' ? 'InGracePeriod' : 'Noncompliant',
-    device.lastCheckIn, device.status === 'inGracePeriod' ? device.graceUntil : '', statuses[device.status].next
+    device.lastCheckIn, device.status === 'inGracePeriod' ? device.graceUntil : '',
+    device.source === 'scalefusion' ? 'Review device compliance in Scalefusion.' : statuses[device.status].next
   ]);
   return '\uFEFF' + [headers, ...records].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

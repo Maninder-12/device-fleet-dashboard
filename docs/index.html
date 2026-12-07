@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Review Intune Device compliance and prepare store remediation lists.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'sha256-2ZurYcQlVqG9+pNbeg/k+F+TF8QtvMuJOs42hS6Yk6g='; script-src 'sha256-43U2CwqfLa483Sj31kRiSP9nHUIEPtMFSw0Ia779hgw='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <style>:root {
+  color-scheme: light;
+  --background: #f5f7fb;
+  --surface: #fff;
+  --navy: #151e35;
+  --ink: #19243a;
+  --muted: #59677c;
+  --line: #e0e6f0;
+  --accent: #4338ca;
+  --accent-deep: #362ba5;
+  --soft-accent: #eeedff;
+  --shadow: 0 2px 8px #15264b08;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--background);
+  color: var(--ink);
+  scroll-behavior: smooth;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-decoration: none; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 3px solid #7065e6; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr-only, .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link:focus { position: fixed; z-index: 4; top: 10px; left: 10px; padding: 12px; background: white; border-radius: 6px; }
+
+.sidebar { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; flex-direction: column; width: 228px; padding: 29px 18px 17px; background: var(--navy); color: #c1cbe0; }
+.brand { display: flex; align-items: center; gap: 11px; margin: 0 7px; }
+.brand-mark { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 11px; background: #6758e5; color: #fff; }
+.brand-mark .tablet { width: 18px; height: 23px; }
+.brand strong { display: block; color: #fff; font-size: 1.04rem; letter-spacing: -.018em; }
+.brand small { display: block; margin-top: 2px; font-size: .81rem; color: #adb9d1; }
+.nav-block { margin-top: 45px; }
+.nav-label { padding: 0 10px 9px; color: #a3b0c8; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; }
+.side-link { display: flex; align-items: center; width: 100%; gap: 11px; min-height: 43px; margin: 4px 0; padding: 9px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font-weight: 550; font-size: .9rem; text-align: left; }
+.side-link:hover, .side-link.selected { background: #293350; color: #fff; }
+.side-link.selected { border-color: #374160; }
+.side-link.selected .glyph { color: #b7adff; }
+.sidebar-bottom { margin-top: auto; }
+.privacy { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding: 15px 10px 2px; border-top: 1px solid #334057; color: #bfcbe1; font-size: .82rem; }
+
+main { margin-left: 228px; min-width: 0; }
+.topbar { display: flex; align-items: center; justify-content: space-between; min-height: 65px; padding: 0 32px; border-bottom: 1px solid var(--line); background: #fbfcff; }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: .87rem; }
+.breadcrumb strong { font-weight: 650; color: var(--ink); }
+.workspace { max-width: 1476px; margin: 0 auto; padding: 34px 32px 44px; }
+.intro, .inventory-head, .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.intro h1 { font-size: clamp(1.9rem, 3vw, 2.68rem); font-weight: 760; line-height: 1.09; letter-spacing: -.049em; }
+.intro p { margin-top: 10px; color: var(--muted); line-height: 1.5; }
+.intro-actions { display: flex; flex-shrink: 0; gap: 9px; }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-radius: 8px; font-size: .875rem; font-weight: 660; line-height: 1.25; white-space: nowrap; }
+.primary { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 2px 3px #3927a027; }
+.primary:hover { background: var(--accent-deep); }
+.secondary { color: #27344e; background: var(--surface); border-color: #d7dfeb; box-shadow: var(--shadow); }
+.secondary:hover:not(:disabled) { border-color: #a5a5d9; background: #faf9ff; }
+.quiet { background: transparent; color: var(--accent-deep); }
+.quiet:hover:not(:disabled) { background: var(--soft-accent); }
+.quiet:disabled { color: #69758a; }
+.compact-guide { display: none; }
+
+.source-strip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 50px; gap: 8px 16px; margin-top: 22px; padding: 9px 13px; background: #edf0fc; border: 1px solid #e1e6f8; border-radius: 9px; font-size: .875rem; }
+.source-left, .local-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.source-tag { padding: 3px 8px; border-radius: 5px; color: #4234a9; background: #e1ddff; font-weight: 680; font-size: .78rem; }
+.source-tag.imported { color: #23634a; background: #d9f1e7; }
+#source-name { font-weight: 650; overflow-wrap: anywhere; }
+.source-summary, .local-note { color: #4e5c76; }
+.source-summary:not(:empty)::before { content: "·"; margin-right: 8px; }
+.local-note { font-size: .8125rem; }
+.notice { margin-top: 10px; padding: 9px 13px; border: 1px solid #d5e0f3; border-radius: 8px; background: #f7faff; color: #314364; line-height: 1.5; font-size: .875rem; }
+.notice.error { background: #fff1f2; border-color: #f5c8d0; color: #9c2940; }
+
+.summary { margin-top: 26px; }
+.section-heading { margin-bottom: 12px; }
+h2 { font-size: 1.2rem; line-height: 1.3; font-weight: 730; letter-spacing: -.025em; }
+.section-meta { color: var(--muted); font-size: .85rem; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.metric { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 14px 15px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); box-shadow: var(--shadow); }
+.metric:hover { border-color: #ada5ea; }
+.metric[aria-pressed="true"] { border-color: #a196f1; box-shadow: inset 0 0 0 1px #e8e4fc, var(--shadow); }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; }
+.metric-label { font-size: .875rem; font-weight: 660; }
+.metric-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 8px; font-size: 1.13rem; font-weight: 750; }
+.metric strong { font-size: 2rem; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metric-caption { color: var(--muted); font-size: .8125rem; line-height: 1.35; }
+.tone-blue { color: #5044cc; background: #eeecff; }
+.tone-red { color: #af2744; background: #fde9ed; }
+.tone-amber { color: #875007; background: #fff0ce; }
+.tone-green { color: #17714c; background: #e0f5eb; }
+
+.inventory { margin-top: 24px; scroll-margin-top: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.inventory-head { padding: 18px 18px 14px; }
+.inventory-head p { margin-top: 4px; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.export-button .glyph { color: var(--accent-deep); }
+.export-count { display: grid; min-width: 22px; min-height: 22px; padding: 0 5px; place-items: center; color: var(--accent-deep); background: var(--soft-accent); border-radius: 5px; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.export-button:disabled { color: #707b8f; background: #f9fafc; }
+.export-button:disabled .glyph, .export-button:disabled .export-count { color: #707b8f; }
+.scope-switch { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); }
+.scope-button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 9px; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 650; border: 0; border-bottom: 2px solid transparent; }
+.scope-button:hover { color: var(--accent-deep); }
+.scope-button[aria-pressed="true"] { color: var(--accent-deep); border-color: var(--accent); }
+.scope-count { min-width: 23px; padding: 2px 5px; border-radius: 6px; background: #eef1f7; text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.scope-button[aria-pressed="true"] .scope-count { background: var(--soft-accent); }
+.filters { display: grid; grid-template-columns: minmax(145px, 1.35fr) repeat(5, minmax(100px, 1fr)) auto; gap: 10px; align-items: end; padding: 14px 18px 16px; }
+.filter { display: grid; gap: 6px; min-width: 0; font-size: .875rem; font-weight: 650; }
+.search-box, .select-box { position: relative; display: block; }
+.filter input, .filter select { display: block; min-height: 40px; width: 100%; padding: 8px 10px; border: 1px solid #d9e1ec; border-radius: 7px; background: #fff; color: var(--ink); font-weight: 480; }
+.filter select { appearance: none; padding-right: 25px; text-overflow: ellipsis; }
+.select-box::after { content: ""; position: absolute; right: 11px; top: calc(50% - 5px); width: 7px; height: 7px; transform: rotate(45deg); border: solid #617089; border-width: 0 1.5px 1.5px 0; pointer-events: none; }
+.search-box input { padding-left: 34px; }
+.search-box .glyph { position: absolute; left: 10px; top: calc(50% - 8px); color: #596981; pointer-events: none; }
+.reset-button { min-height: 40px; padding-inline: 7px; }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 695px; font-size: .875rem; }
+th, td { padding: 11px 13px; text-align: left; vertical-align: middle; }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+th { background: #f5f7fb; color: #43516b; font-weight: 680; border-block: 1px solid var(--line); white-space: nowrap; }
+td { border-bottom: 1px solid #edf0f5; overflow-wrap: anywhere; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:nth-child(even) { background: #fcfdff; }
+tbody tr:hover { background: #f7f9fe; }
+.device-cell { min-width: 205px; }
+.device-entry { display: flex; align-items: center; gap: 9px; }
+.device-icon { display: grid; flex: 0 0 31px; width: 31px; height: 33px; place-items: center; border-radius: 7px; background: #edf1fb; color: #515f8a; }
+.device-title { display: block; font-weight: 650; }
+.device-detail, .cell-note { display: block; margin-top: 3px; color: var(--muted); font-size: .8125rem; }
+.device-detail { font-variant-numeric: tabular-nums; }
+.status-tag { display: inline-flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 999px; font-weight: 660; font-size: .8125rem; white-space: nowrap; color: #47536a; background: #eef1f7; }
+.status-tag::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
+.status-tag.noncompliant { color: #a12542; background: #fde8ed; }
+.status-tag.inGracePeriod { color: #814a03; background: #fff0cd; }
+.status-tag.compliant { color: #146443; background: #e0f4e9; }
+.empty-cell { padding: 33px 18px !important; text-align: center; color: var(--muted); }
+.empty-cell strong { display: block; margin-bottom: 4px; color: var(--ink); }
+.table-footer { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; justify-content: space-between; min-height: 57px; padding: 9px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+.pagination { display: inline-flex; align-items: center; gap: 8px; }
+.small-button { min-width: 33px; min-height: 33px; padding: 6px; color: var(--ink); background: #fff; border: 1px solid #dce3ee; }
+.small-button:hover:not(:disabled) { background: #f3f1ff; }
+.small-button:disabled { color: #8692a4; background: #f7f8fb; }
+.chevron { display: block; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.chevron.previous { transform: rotate(135deg); }
+
+.glyph { position: relative; display: inline-block; flex-shrink: 0; width: 16px; height: 16px; }
+.tablet { width: 13px; height: 17px; border: 1.5px solid currentColor; border-radius: 3px; }
+.tablet::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 1.5px; border-radius: 2px; transform: translateX(-50%); background: currentColor; }
+.grid { border: 1.5px solid currentColor; border-radius: 3px; background: linear-gradient(to right, transparent calc(50% - .75px), currentColor calc(50% - .75px), currentColor calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(transparent calc(50% - .75px), currentColor calc(50% - .75px), currentColor calc(50% + .75px), transparent calc(50% + .75px)); }
+.list { border: 1.5px solid currentColor; border-radius: 3px; }
+.list::after { content: ""; position: absolute; top: 4px; left: 3px; right: 3px; height: 1px; background: currentColor; box-shadow: 0 4px currentColor; }
+.help { display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font-size: .68rem; line-height: 1; }
+.lock { width: 13px; height: 10px; margin: 4px 3px 0 0; border: 1.5px solid currentColor; border-radius: 2px; }
+.lock::before { content: ""; position: absolute; top: -6px; left: 1.5px; width: 7px; height: 5px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 5px 5px 0 0; }
+.shield { width: 13px; height: 14px; border: 1.5px solid currentColor; border-radius: 4px 4px 7px 7px; }
+.shield::after, .check::after { content: ""; position: absolute; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.shield::after { top: 2px; left: 3px; width: 4px; height: 6px; }
+.check::after { top: 1px; left: 4px; width: 6px; height: 11px; }
+.clock { border: 1.5px solid currentColor; border-radius: 50%; }
+.clock::after { content: ""; position: absolute; left: 6px; top: 2px; width: 4px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; }
+.search::before { content: ""; position: absolute; inset: 1px 4px 4px 1px; border: 1.5px solid currentColor; border-radius: 50%; }
+.search::after { content: ""; position: absolute; right: 0; bottom: 3px; width: 6px; height: 1.5px; transform: rotate(45deg); background: currentColor; }
+.transfer { border-bottom: 1.5px solid currentColor; border-radius: 0 0 2px 2px; }
+.transfer::before { content: ""; position: absolute; left: 7px; top: 1px; width: 1.5px; height: 10px; background: currentColor; }
+.transfer::after { content: ""; position: absolute; left: 5px; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; }
+.upload::after { top: 2px; transform: rotate(225deg); }
+.download::after { top: 5px; transform: rotate(45deg); }
+
+dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100% - 44px); padding: 21px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); box-shadow: 0 16px 50px #10244730; }
+dialog::backdrop { background: #111b38a6; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.guide-head button { font-size: 1.2rem; }
+dialog p, dialog dd { line-height: 1.5; color: var(--muted); }
+dialog dt { margin-top: 11px; font-weight: 680; }
+dialog dd { margin: 3px 0 0; }
+dialog dl { margin: 0; }
+
+@media (max-width: 1100px) {
+  .sidebar { width: 188px; padding-inline: 13px; }
+  main { margin-left: 188px; }
+  .topbar, .workspace { padding-inline: 22px; }
+  .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .reset-button { grid-column: 1 / -1; justify-self: start; min-height: 30px; padding: 4px 7px; margin: -4px 0 -4px -7px; }
+}
+@media (max-width: 850px) {
+  .sidebar { display: none; }
+  main { margin-left: 0; }
+  .topbar { min-height: 54px; }
+  .compact-guide { display: inline-flex; }
+}
+@media (max-width: 600px) {
+  .topbar, .workspace { padding-inline: 14px; }
+  .workspace { padding-top: 22px; }
+  .intro, .inventory-head { align-items: flex-start; flex-direction: column; gap: 11px; }
+  .source-strip { margin-top: 15px; }
+  .metrics, .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics { gap: 8px; }
+  .metric { padding: 11px; }
+  .inventory-head, .filters, .table-footer { padding-inline: 12px; }
+  .scope-switch { gap: 3px; padding-inline: 10px; }
+  .scope-button { padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
+
+.compliance-chart {
+  --chart-compliant: #18825c;
+  --chart-noncompliant: #c83558;
+  --chart-inGracePeriod: #bd750d;
+  --chart-notApplicable: #64748b;
+  --chart-pendingEvaluation: #785ab8;
+  --chart-other: #344155;
+  --chart-track: #ebeff6;
+  margin-top: 14px;
+  padding: 17px 20px 19px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.compliance-chart h3 { margin: 0 0 10px; font-size: 1.08rem; font-weight: 720; letter-spacing: -.02em; }
+.chart-layout { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 52px); }
+.chart-ring { display: grid; place-items: center; width: min(100%, 148px); height: auto; aspect-ratio: 1; }
+.chart-ring > * { grid-area: 1 / 1; }
+.chart-ring canvas { display: block; width: 100%; height: auto; }
+.chart-total { display: grid; justify-items: center; gap: 3px; line-height: 1; pointer-events: none; }
+.chart-total strong { font-size: 1.82rem; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.chart-total span { color: var(--muted); font-size: .875rem; }
+.chart-legend { display: grid; gap: 3px; width: min(100%, 560px); }
+.chart-legend-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2ch, auto) 7ch;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #f5f7fb;
+  color: var(--ink);
+  font-size: .875rem;
+}
+button.chart-legend-row:hover, button.chart-legend-row[aria-pressed="true"] { border-color: #a196f1; background: var(--soft-accent); }
+.chart-legend-label { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; font-weight: 650; }
+.chart-legend-dot { width: 11px; height: 11px; flex: 0 0 11px; border-radius: 50%; background: var(--chart-other); }
+.chart-compliant .chart-legend-dot { background: var(--chart-compliant); }
+.chart-noncompliant .chart-legend-dot { background: var(--chart-noncompliant); }
+.chart-inGracePeriod .chart-legend-dot { background: var(--chart-inGracePeriod); }
+.chart-notApplicable .chart-legend-dot { background: var(--chart-notApplicable); }
+.chart-pendingEvaluation .chart-legend-dot { background: var(--chart-pendingEvaluation); }
+.chart-legend-count, .chart-legend-share { text-align: right; font-variant-numeric: tabular-nums; }
+.chart-legend-count { font-weight: 680; }
+.chart-legend-share { color: var(--muted); }
+@media (max-width: 565px) {
+  .compliance-chart { padding-inline: 12px; }
+  .chart-layout { grid-template-columns: 1fr; gap: 10px; }
+  .chart-ring { justify-self: center; }
+  .chart-legend { width: 100%; }
+}
+</style>
+  <title>Device Fleet Compliance</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <aside class="sidebar" aria-label="Intune workspace">
+    <a class="brand" href="#main">
+      <span class="brand-mark"><span class="glyph tablet" aria-hidden="true"></span></span>
+      <span><strong>Device Fleet</strong><small>Device management</small></span>
+    </a>
+    <div class="nav-block">
+      <p class="nav-label">Workspace</p>
+      <nav aria-label="Dashboard sections">
+        <a class="side-link selected" href="#main" id="overview-link" aria-current="location"><span class="glyph grid" aria-hidden="true"></span>Overview</a>
+        <a class="side-link" href="#inventory" id="inventory-link"><span class="glyph list" aria-hidden="true"></span>Device inventory</a>
+      </nav>
+    </div>
+    <div class="sidebar-bottom">
+      <button type="button" class="side-link" id="guide-button"><span class="glyph help" aria-hidden="true">?</span>Import guide</button>
+      <div class="privacy"><span class="glyph lock" aria-hidden="true"></span><span>Private workspace</span></div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Device management</span><span aria-hidden="true">/</span><strong>Device compliance</strong></div>
+      <button type="button" class="compact-guide button quiet" id="compact-guide">Import guide</button>
+    </header>
+    <div class="workspace">
+      <section class="intro" aria-labelledby="title">
+        <div>
+          <h1 id="title">Device Fleet Compliance</h1>
+          <p>Review compliance across stores and prepare your remediation list.</p>
+        </div>
+        <div class="intro-actions">
+          <button type="button" class="button secondary" id="sample-button">Load sample</button>
+          <button type="button" class="button primary" id="import-button"><span class="glyph transfer upload" aria-hidden="true"></span>Import CSV</button>
+          <input type="file" id="csv-file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+        </div>
+      </section>
+
+      <div class="source-strip" aria-label="Current data source">
+        <div class="source-left">
+          <span id="source-tag" class="source-tag">Sample data</span>
+          <span id="source-name">Demo inventory</span>
+          <span id="source-summary" class="source-summary"></span>
+          <time id="last-refresh" class="source-summary" hidden></time>
+        </div>
+        <div class="local-note"><span class="glyph shield" aria-hidden="true"></span>Imported CSV stays in this browser</div>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section class="summary" aria-labelledby="summary-title">
+        <div class="section-heading">
+          <h2 id="summary-title">Compliance overview</h2>
+          <span id="overview-scope" class="section-meta">Company inventory</span>
+        </div>
+        <div class="metrics" aria-label="Filter by compliance state">
+          <button type="button" class="metric" data-status="" aria-pressed="true">
+            <span class="metric-top"><span class="metric-label">Total devices</span><span class="metric-icon tone-blue"><span class="glyph tablet" aria-hidden="true"></span></span></span>
+            <strong id="metric-total">0</strong><span class="metric-caption">All compliance states</span>
+          </button>
+          <button type="button" class="metric" data-status="noncompliant" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">Noncompliant</span><span class="metric-icon tone-red" aria-hidden="true">!</span></span>
+            <strong id="metric-noncompliant">0</strong><span class="metric-caption">Requires remediation</span>
+          </button>
+          <button type="button" class="metric" data-status="inGracePeriod" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">In grace period</span><span class="metric-icon tone-amber"><span class="glyph clock" aria-hidden="true"></span></span></span>
+            <strong id="metric-grace">0</strong><span class="metric-caption">Review before the deadline</span>
+          </button>
+          <button type="button" class="metric" data-status="compliant" aria-pressed="false">
+            <span class="metric-top"><span class="metric-label">Compliant</span><span class="metric-icon tone-green"><span class="glyph check" aria-hidden="true"></span></span></span>
+            <strong id="metric-compliant">0</strong><span class="metric-caption">Meets compliance policies</span>
+          </button>
+        </div>
+
+        <section class="compliance-chart" aria-labelledby="chart-title">
+          <h3 id="chart-title">Compliance breakdown</h3>
+          <div class="chart-layout">
+            <div class="chart-ring">
+              <canvas id="compliance-pie" width="352" height="352" role="img" aria-label="Compliance breakdown"></canvas>
+              <div class="chart-total" aria-hidden="true"><strong id="chart-total">0</strong><span>Devices</span></div>
+            </div>
+            <div class="chart-legend" id="chart-legend" role="group" aria-label="Compliance counts and percentages"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="inventory" id="inventory" aria-labelledby="inventory-title" tabindex="-1">
+        <div class="inventory-head">
+          <div>
+            <h2 id="inventory-title">Device inventory</h2>
+            <p id="inventory-description">Company-owned devices from this CSV.</p>
+          </div>
+          <div class="export-control">
+            <button type="button" class="button secondary export-button" id="export-button" aria-describedby="export-summary"><span class="glyph transfer download" aria-hidden="true"></span>Export remediation<span id="export-count" class="export-count">0</span></button>
+            <span id="export-summary" class="sr-only"></span>
+          </div>
+        </div>
+
+        <div class="scope-switch" role="group" aria-label="Ownership view">
+          <button type="button" class="scope-button" data-ownership="company" aria-pressed="true">Company <span id="count-company" class="scope-count">0</span></button>
+          <button type="button" class="scope-button" data-ownership="personal" aria-pressed="false">Personal <span id="count-personal" class="scope-count">0</span></button>
+          <button type="button" class="scope-button" data-ownership="unknown" aria-pressed="false">Needs review <span id="count-unknown" class="scope-count">0</span></button>
+        </div>
+
+        <div class="filters" role="group" aria-label="Inventory filters">
+          <label class="filter search-filter">
+            <span>Search devices</span>
+            <span class="search-box"><span class="glyph search" aria-hidden="true"></span><input id="search" type="search" placeholder="Name, serial, or ID"></span>
+          </label>
+          <label class="filter"><span>Store</span><span class="select-box"><select id="store-filter"><option value="">All stores</option></select></span></label>
+          <label class="filter"><span>Compliance state</span><span class="select-box"><select id="status-filter"><option value="">All states</option></select></span></label>
+          <label class="filter"><span>Device group</span><span class="select-box"><select id="group-filter"><option value="">All groups</option></select></span></label>
+          <label class="filter"><span>Platform</span><span class="select-box"><select id="platform-filter"><option value="">All platforms</option></select></span></label>
+          <label class="filter"><span>Management source</span><span class="select-box"><select id="provider-filter"><option value="">All sources</option></select></span></label>
+          <button type="button" id="reset-filters" class="button quiet reset-button" disabled>Clear filters</button>
+        </div>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Device results">
+          <table>
+            <caption class="sr-only">Device compliance results</caption>
+            <thead><tr>
+              <th scope="col">Device</th>
+              <th scope="col">Store</th>
+              <th scope="col">Device group</th>
+              <th scope="col">Compliance state</th>
+              <th scope="col">Last check-in</th>
+            </tr></thead>
+            <tbody id="device-rows"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <p id="result-summary" aria-live="polite"></p>
+          <div class="pagination" role="group" aria-label="Device result pages">
+            <button id="previous-page" type="button" class="button small-button" aria-label="Previous page"><span class="chevron previous" aria-hidden="true"></span></button>
+            <span id="page-label"></span>
+            <button id="next-page" type="button" class="button small-button" aria-label="Next page"><span class="chevron next" aria-hidden="true"></span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-head"><h2 id="guide-title">Import guide</h2><button type="button" class="button small-button" id="close-guide" aria-label="Close import guide">×</button></div>
+    <p>Import a CSV from Intune All devices or the Scalefusion Device Inventory Report. Each import replaces that source’s records for this session. CSV processing happens on this device.</p>
+    <dl>
+      <dt>Device identification and ownership</dt>
+      <dd>Keep Device Name, OS, and Compliance Status in the export. Intune ownership and Scalefusion enrollment type determine the ownership view when present.</dd>
+      <dt>Store and group filters</dt>
+      <dd>Add Store and Device Group columns for exact values. Separate multiple groups with a semicolon or pipe. A report without assignments can use recognized codes and labels from device names.</dd>
+      <dt>Remediation export</dt>
+      <dd>Exports devices marked noncompliant or in grace period from the active filters. Each row identifies its management source.</dd>
+    </dl>
+  </dialog>
+  <script type="application/json" id="dashboard-snapshot">null</script>
+  <script type="module">const fields = {
+  name: ['Device Name', 'Managed Device Name', 'Name'],
+  managementName: ['Managed Device Name', 'Management Name', 'Device Management Name'],
+  serial: ['Serial Number', 'Serial', 'Device Serial Number'],
+  id: ['Device ID', 'Intune Device ID', 'Managed Device ID'],
+  compliance: ['Compliance State', 'Compliant State', 'Compliance Status', 'Compliance', 'Device Compliance'],
+  source: ['Management Source', 'MDM Provider'],
+  enrollment: ['Enrollment Type'],
+  ownership: ['Ownership', 'Owner Type', 'Device Ownership', 'Managed Device Owner Type', 'Ownership Type'],
+  model: ['Model', 'Device Model', 'Hardware Model', 'Product Name'],
+  platform: ['OS', 'Operating System', 'Platform', 'OS Description', 'Device OS'],
+  deviceType: ['Device Type', 'Form Factor'],
+  store: ['Store', 'Store Name', 'Store Code', 'Location', 'Site', 'Branch'],
+  groups: ['Device Group', 'Device Groups', 'Device Group Name', 'Group', 'Groups', 'Group Name', 'Entra Groups'],
+  category: ['Device Category', 'Device Category Name', 'Category Name', 'Category'],
+  lastCheckIn: ['Last Check-in', 'Last Contact', 'Last Sync', 'Last Sync Date Time', 'Last Check-in Date Time', 'Last Seen On', 'Last Seen'],
+  graceUntil: ['In Grace Period Until', 'Grace Period Until', 'Compliance Grace Period Expiration', 'Compliance Grace Period Expiration Date Time']
+};
+
+const storeNames = {
+  EM: 'East Meadow', GV: 'Greenvale', HQ: 'HQ', MAS: 'Massapequa', MEL: 'Melville',
+  MP: 'Morris Plains', MV: 'Melville', NB: 'North Babylon', PW: 'Port Washington', RM: 'Ramsey',
+  TF: 'Tinton Falls', YH: 'Yorktown Heights', YT: 'Yorktown Heights'
+};
+const key = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+const storesByKey = new Map(Object.entries(storeNames).flatMap(([code, store]) => [
+  [key(code), store], [key(store), store]
+]));
+const storeCodes = new Set([...Object.keys(storeNames), 'LV', 'MS', 'PJ', 'SM', 'ST', 'SV']);
+const storePatterns = [...new Set(Object.values(storeNames))]
+  .map(store => ({store, pattern: new RegExp('\\b' + store.replaceAll(' ', '[\\s_-]+') + '\\b', 'i')}));
+const unnamed = /^(unknown|unassigned|not assigned|not available|n\/a|none|null|--)$/i;
+const collator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
+
+export const statuses = {
+  noncompliant: {label: 'Noncompliant', next: 'Review failed compliance policies in Intune.'},
+  inGracePeriod: {label: 'In grace period', next: 'Review the grace period deadline in Intune.'},
+  compliant: {label: 'Compliant'},
+  unknown: {label: 'Unknown'},
+  notEvaluated: {label: 'Not evaluated'},
+  pendingEvaluation: {label: 'Pending evaluation'},
+  notApplicable: {label: 'Not applicable'},
+  conflict: {label: 'Conflict'},
+  error: {label: 'Error'},
+  configManager: {label: 'Config Manager'},
+  other: {label: 'Other'}
+};
+
+const statusAliases = new Map(Object.entries(statuses).flatMap(([id, entry]) => [
+  [key(id), id], [key(entry.label), id]
+]).concat([
+  ['ingrace', 'inGracePeriod'], ['graceperiod', 'inGracePeriod'],
+  ['notcompliant', 'noncompliant'], ['complianceerror', 'error'], ['na', 'notApplicable']
+]));
+
+export function parseCsv(text) {
+  const input = text.replace(/^\uFEFF/, '').replace(/^(?:[ \t]*\r?\n)+/, '');
+  if (!input.trim()) throw new Error('This CSV is empty.');
+  const separator = input.match(/^sep=([,;\t])\r?\n/i);
+  const source = separator ? input.slice(separator[0].length) : input;
+  const header = source.match(/^(?:"(?:[^"]|"")*"|[^"\r\n])*/)?.[0] ?? '';
+  const unquoted = header.replace(/"(?:[^"]|"")*"/g, '');
+  const delimiter = separator?.[1] ?? [',', ';', '\t'].reduce((best, candidate) =>
+    unquoted.split(candidate).length > unquoted.split(best).length ? candidate : best, ',');
+  const records = [];
+  let record = [];
+  let value = '';
+  let quoted = false;
+  let closed = false;
+
+  const finishCell = () => {
+    record.push(value.trim());
+    value = '';
+    closed = false;
+  };
+  const finishRecord = () => {
+    finishCell();
+    if (record.some(Boolean)) records.push(record);
+    record = [];
+  };
+
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index];
+    if (quoted) {
+      if (character !== '"') {
+        value += character;
+      } else if (source[index + 1] === '"') {
+        value += '"';
+        index++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (character === delimiter) {
+      finishCell();
+    } else if (character === '\n' || character === '\r') {
+      finishRecord();
+      if (character === '\r' && source[index + 1] === '\n') index++;
+    } else if (closed) {
+      if (!/\s/.test(character)) throw new Error('Unexpected text after a closing quote in the CSV.');
+    } else if (character === '"' && !value.trim()) {
+      value = '';
+      quoted = true;
+    } else {
+      value += character;
+    }
+  }
+  if (quoted) throw new Error('A quoted field is missing its closing quote.');
+  finishRecord();
+  if (!records.length) throw new Error('This CSV is empty.');
+  return records;
+}
+
+export async function readCsvFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+  try {
+    return new TextDecoder(encoding, {fatal: true}).decode(bytes);
+  } catch {
+    if (encoding === 'utf-8') return new TextDecoder('windows-1252').decode(bytes);
+    throw new Error('This file could not be decoded. Save it as CSV UTF-8 and reimport it.');
+  }
+}
+
+function matchFields(headers) {
+  const normalized = headers.map(key);
+  return Object.fromEntries(Object.entries(fields).map(([field, aliases]) => {
+    const preferred = ['compliance', 'ownership'].includes(field)
+      ? [...aliases.flatMap(alias => [alias + ' loc', alias + ' localized']), ...aliases]
+      : aliases;
+    return [field, preferred.map(alias => normalized.indexOf(key(alias))).filter(index => index >= 0)];
+  }));
+}
+
+function valueFor(row, indexes) {
+  for (const index of indexes) if (row[index]) return row[index];
+  return '';
+}
+
+function getStore(explicit, names) {
+  if (explicit && !unnamed.test(explicit)) return storesByKey.get(key(explicit)) ?? explicit;
+  for (const name of names) {
+    const fullName = storePatterns.find(({pattern}) => pattern.test(name));
+    if (fullName) return fullName.store;
+    const code = name.match(/\bUG\s*\d+\s*[-_–—]?\s*([a-z]{2,3})(?=[\s_–—-]|$)/i)?.[1];
+    if (code && storeCodes.has(code.toUpperCase())) return storesByKey.get(key(code)) ?? code.toUpperCase();
+  }
+  return '';
+}
+
+function getGroups(group, category, names) {
+  const explicit = group.split(/[;|\r\n]+/).map(item => item.trim())
+    .filter(item => item && !unnamed.test(item));
+  if (explicit.length) return [...new Set(explicit)];
+  if (category && !unnamed.test(category)) return [category];
+  const detected = [];
+  const name = names.join(' ');
+  if (/\bzipline\b|\bbakery[\s_-]+recipes?\b/i.test(name)) detected.push('Zipline');
+  if (/\bclipboard\b/i.test(name)) detected.push('Clipboard');
+  return detected;
+}
+
+function getOwnership(value) {
+  if (['personal', 'personallyowned', 'byod', 'employeeowned', 'userowned'].includes(key(value))) return 'personal';
+  if (['company', 'corporate', 'companyowned', 'corporateowned', 'organizationowned', 'organisationowned']
+    .includes(key(value))) return 'company';
+  return 'unknown';
+}
+
+export const platformLabels = {ipad: 'iPad', android: 'Android'};
+export const sourceLabels = {intune: 'Intune', scalefusion: 'Scalefusion'};
+
+function getPlatform({name, managementName, model, platform, deviceType}) {
+  if (/\bandroid/i.test(platform)) return 'android';
+  const hint = [model, platform, deviceType].join(' ');
+  if (/\b(?:ipad|ipados)(?:\b|(?=\d))/i.test(hint)) return 'ipad';
+  if (/\bandroid/i.test(hint)) return 'android';
+  if (/\b(?:iphone|ipod|macos|macbook|windows|linux|chromeos)(?:\b|(?=\d))/i.test(hint)) return '';
+  return /\bipad(?:\b|(?=\d))|^pad\s*[-–—]\s*ug\s*\d/i.test(name + ' ' + managementName) ? 'ipad' : '';
+}
+
+function getSource(value, fallback) {
+  const normalized = key(value);
+  if (normalized === 'scalefusion') return 'scalefusion';
+  if (normalized === 'intune' || normalized === 'microsoftintune') return 'intune';
+  return fallback;
+}
+
+export function importDevices(text, {allowEmpty = false} = {}) {
+  const [headers, ...records] = parseCsv(text);
+  const columns = matchFields(headers);
+  const headerKeys = new Set(headers.map(key));
+  const fallbackSource = ['lastseenon', 'enrollmenttype', 'compliancestatus'].every(field => headerKeys.has(field))
+    ? 'scalefusion' : 'intune';
+  if (!columns.name.length || !columns.compliance.length) {
+    throw new Error('Include the device name and compliance status columns from Intune or Scalefusion.');
+  }
+  if (!records.length && !allowEmpty) throw new Error('The CSV contains headers but no device rows.');
+
+  const devices = [];
+  let skipped = 0;
+  for (const record of records) {
+    const values = Object.fromEntries(Object.entries(columns)
+      .map(([field, indexes]) => [field, valueFor(record, indexes)]));
+    const platform = getPlatform(values);
+    if (!values.name || !platform) {
+      skipped++;
+      continue;
+    }
+    const names = [values.name, values.managementName].filter(Boolean);
+    const source = getSource(values.source, fallbackSource);
+    devices.push({
+      name: values.name,
+      serial: values.serial,
+      id: values.id,
+      platform,
+      source,
+      store: getStore(values.store, names),
+      groups: getGroups(values.groups, values.category, names),
+      ownership: getOwnership(values.ownership || (source === 'scalefusion' ? values.enrollment : '')),
+      status: values.compliance ? statusAliases.get(key(values.compliance)) ?? 'other' : 'unknown',
+      rawStatus: values.compliance,
+      lastCheckIn: values.lastCheckIn,
+      graceUntil: values.graceUntil
+    });
+  }
+  if (!devices.length && !allowEmpty) throw new Error('No iPad or Android devices were identified. Include the OS or device model.');
+  const groups = new Map();
+  const stores = new Map();
+  for (const device of devices) {
+    device.groups = [...new Set(device.groups.map(group => {
+      if (!groups.has(group.toLowerCase())) groups.set(group.toLowerCase(), group);
+      return groups.get(group.toLowerCase());
+    }))];
+    if (!stores.has(device.store.toLowerCase())) stores.set(device.store.toLowerCase(), device.store);
+    device.store = stores.get(device.store.toLowerCase());
+  }
+  devices.sort(compareDevices);
+  return {devices, skipped};
+}
+
+function priority(status) {
+  if (status === 'noncompliant') return 0;
+  if (status === 'inGracePeriod') return 1;
+  if (status === 'compliant') return 3;
+  return 2;
+}
+
+function compareDevices(first, second) {
+  return priority(first.status) - priority(second.status)
+    || collator.compare(first.store || '\uffff', second.store || '\uffff')
+    || collator.compare(first.name, second.name);
+}
+
+export function mergeDevices(previous, incoming) {
+  const sources = new Set(incoming.map(device => device.source));
+  return [...previous.filter(device => !sources.has(device.source)), ...incoming].sort(compareDevices);
+}
+
+export function filterDevices(devices, {ownership, store, group, status, platform, source, search}) {
+  const term = search?.trim().toLowerCase();
+  return devices.filter(device =>
+    (!ownership || device.ownership === ownership)
+    && (!store || device.store === (store === '\0' ? '' : store))
+    && (!group || (group === '\0' ? !device.groups.length : device.groups.includes(group)))
+    && (!status || device.status === status)
+    && (!platform || device.platform === platform)
+    && (!source || device.source === source)
+    && (!term || [device.name, device.serial, device.id, device.store, ...device.groups]
+      .some(value => value.toLowerCase().includes(term))));
+}
+
+export function choices(devices, field) {
+  const values = devices.flatMap(device => device[field]);
+  return [...new Set(values.filter(Boolean))].sort(collator.compare);
+}
+
+export function remediationRows(devices) {
+  return devices.filter(device => statuses[device.status].next);
+}
+
+function csvCell(value) {
+  const text = String(value ?? '');
+  const safe = /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export const ownershipLabels = {company: 'Company', personal: 'Personal', unknown: 'Unverified'};
+
+export function remediationCsv(devices) {
+  const headers = ['Store', 'Device Name', 'Platform', 'Management Source', 'Serial Number', 'Device ID', 'Device Group',
+    'Ownership', 'Compliance State', 'Last Check-in', 'Grace Period Until', 'Follow-up'];
+  const records = remediationRows(devices).map(device => [
+    device.store, device.name, platformLabels[device.platform], sourceLabels[device.source],
+    device.serial, device.id, device.groups.join('; '),
+    ownershipLabels[device.ownership], device.status === 'inGracePeriod' ? 'InGracePeriod' : 'Noncompliant',
+    device.lastCheckIn, device.status === 'inGracePeriod' ? device.graceUntil : '',
+    device.source === 'scalefusion' ? 'Review device compliance in Scalefusion.' : statuses[device.status].next
+  ]);
+  return '\uFEFF' + [headers, ...records].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+export const sampleCsv = `Device Name,Serial Number,Ownership,Model,Store,Device Group,Compliance State,Last Check-in,In Grace Period Until,Management Source,OS
+iPad - UG1001 - MP Seafood,DEMO-1001,Corporate,iPad (10th generation),,Clipboard,noncompliant,12/5/2026 9:42 AM,
+iPad - UG1002 - RM Deli,DEMO-1002,Corporate,iPad mini,,"Clipboard; Deli",noncompliant,12/2/2026 8:16 AM,
+iPad - UG1003 - EM Deli,DEMO-1003,Corporate,iPad mini,East Meadow,Clipboard,noncompliant,12/6/2026 4:35 PM,
+iPad - UG1004 - PW Checkout,DEMO-1004,Corporate,iPad (10th generation),Port Washington,Square POS,noncompliant,12/4/2026 2:05 PM,
+iPad - UG1005 - RM Bakery Recipe,DEMO-1005,Corporate,iPad (10th generation),,,inGracePeriod,12/7/2026 7:12 AM,12/12/2026 7:12 AM
+iPad - UG1006 - NB Bakery,DEMO-1006,Corporate,iPad Air,North Babylon,Zipline,In Grace Period,12/6/2026 11:03 AM,12/11/2026 11:03 AM
+iPad - UG1007 - MP Grab and Go,DEMO-1007,Corporate,iPad (10th generation),Morris Plains,Zipline,inGracePeriod,12/7/2026 8:17 AM,12/14/2026 8:17 AM
+iPad - UG1008 - GV Checkout,DEMO-1008,Corporate,iPad mini,Greenvale,Square POS,compliant,12/7/2026 8:31 AM,
+iPad - UG1009 - MEL Bakery,DEMO-1009,Corporate,iPad (10th generation),Melville,Zipline,compliant,12/7/2026 8:28 AM,
+iPad - UG1010 - NB Produce,DEMO-1010,Corporate,iPad Air,North Babylon,Clipboard,compliant,12/7/2026 7:26 AM,
+iPad - UG1011 - RM Seafood,DEMO-1011,Corporate,iPad (10th generation),Ramsey,Clipboard,compliant,12/6/2026 4:21 PM,
+iPad - UG1012 - YH Checkout,DEMO-1012,Corporate,iPad mini,Yorktown Heights,Square POS,compliant,12/7/2026 9:02 AM,
+Personal iPad A,DEMO-P01,Personal,iPad Air,,,noncompliant,12/3/2026 9:21 AM,
+Personal iPad B,DEMO-P02,Personal,iPad mini,,,compliant,12/6/2026 7:21 AM,
+Unassigned iPad,DEMO-U01,,iPad Air,Greenvale,,unknown,12/2/2026 1:21 PM,
+Demo Windows laptop,DEMO-W01,Corporate,Windows Laptop,HQ,,compliant,12/7/2026 10:15 AM,
+QA Android Price Checker A,DEMO-A01,Company Owned,Demo Android,Ramsey,Price Checkers,Non-Compliant,12/7/2026 7:12 AM,,Scalefusion,Android
+QA Android Price Checker B,DEMO-A02,Company Owned,Demo Android,Melville,Price Checkers,Pending Evaluation,12/7/2026 8:20 AM,,Scalefusion,Android
+QA Android Price Checker C,DEMO-A03,Company Owned,Demo Android,Morris Plains,Price Checkers,N/A,12/7/2026 6:18 AM,,Scalefusion,Android
+`;
+
+
+const byId = id => document.getElementById(id);
+const controls = {
+  search: byId('search'),
+  store: byId('store-filter'),
+  status: byId('status-filter'),
+  platform: byId('platform-filter'),
+  source: byId('provider-filter'),
+  group: byId('group-filter')
+};
+const ownershipButtons = document.querySelectorAll('[data-ownership]');
+const metricButtons = document.querySelectorAll('[data-status]');
+const descriptions = {
+  company: ['Company inventory', 'Company-owned devices in the current inventory.'],
+  personal: ['Personal devices', 'Personally owned devices in this inventory.'],
+  unknown: ['Needs review', 'devices with missing or unrecognized ownership.']
+};
+const state = {
+  dataset: importDevices(sampleCsv),
+  source: 'Demo inventory',
+  sample: true,
+  refreshedAt: null,
+  ownership: 'company',
+  page: 1,
+  importRevision: 0
+};
+
+const pageSize = 10;
+const missingValue = '\0';
+const number = new Intl.NumberFormat('en-US');
+const percent = new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 1});
+const chartLabels = new Map([
+  ['compliant', statuses.compliant.label],
+  ['noncompliant', statuses.noncompliant.label],
+  ['inGracePeriod', statuses.inGracePeriod.label],
+  ['notApplicable', statuses.notApplicable.label],
+  ['pendingEvaluation', statuses.pendingEvaluation.label],
+  ['other', 'Other states']
+]);
+const chartEntries = new Map();
+
+
+function element(tag, className, content) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (content !== undefined) item.textContent = content;
+  return item;
+}
+
+function scopeDevices() {
+  return filterDevices(state.dataset.devices, {ownership: state.ownership});
+}
+
+function currentFilters() {
+  return Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value]));
+}
+
+function updateOptions(control, allLabel, options) {
+  const previous = control.value;
+  control.replaceChildren(new Option(allLabel, ''), ...options.map(([value, label]) => new Option(label, value)));
+  control.value = options.some(([value]) => value === previous) ? previous : '';
+}
+
+function refreshOptions(devices) {
+  const storeOptions = choices(devices, 'store').map(value => [value, value]);
+  const groupOptions = choices(devices, 'groups').map(value => [value, value]);
+  if (devices.some(device => !device.store)) storeOptions.push([missingValue, 'Unassigned store']);
+  if (devices.some(device => !device.groups.length)) groupOptions.push([missingValue, 'Unassigned group']);
+  const oftenUsed = new Set(['noncompliant', 'inGracePeriod', 'compliant']);
+  const available = new Set(devices.map(device => device.status));
+  const stateOptions = Object.entries(statuses).filter(([value]) => oftenUsed.has(value) || available.has(value))
+    .map(([value, status]) => [value, status.label]);
+  updateOptions(controls.store, 'All stores', storeOptions);
+  updateOptions(controls.group, 'All groups', groupOptions);
+  updateOptions(controls.status, 'All states', stateOptions);
+  updateOptions(controls.platform, 'All platforms', choices(devices, 'platform').map(value => [value, platformLabels[value]]));
+  updateOptions(controls.source, 'All sources', choices(devices, 'source').map(value => [value, sourceLabels[value]]));
+}
+
+function renderSource() {
+  const sourceTag = byId('source-tag');
+  sourceTag.textContent = state.sample ? 'Sample data' : state.refreshedAt ? 'Inventory snapshot' : 'Imported CSV';
+  sourceTag.classList.toggle('imported', !state.sample);
+  byId('source-name').textContent = state.source;
+  const refreshed = byId('last-refresh');
+  refreshed.hidden = !state.refreshedAt;
+  if (state.refreshedAt) {
+    refreshed.dateTime = state.refreshedAt.toISOString();
+    refreshed.textContent = 'Snapshot built ' + new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium', timeStyle: 'short'
+    }).format(state.refreshedAt);
+  }
+  const {devices, skipped} = state.dataset;
+  byId('source-summary').textContent = number.format(devices.length) + ' devices'
+    + (skipped ? ' · ' + number.format(skipped) + (skipped === 1 ? ' row skipped' : ' rows skipped') : '');
+  const counts = {company: 0, personal: 0, unknown: 0};
+  for (const device of devices) counts[device.ownership]++;
+  for (const [ownership, count] of Object.entries(counts)) byId('count-' + ownership).textContent = number.format(count);
+}
+
+function selectComplianceStatus(status) {
+  controls.status.value = status === controls.status.value ? '' : status;
+  state.page = 1;
+  render();
+}
+
+function initializeChart() {
+  const legend = byId('chart-legend');
+  for (const [status, label] of chartLabels) {
+    const row = element(status === 'other' ? 'div' : 'button', 'chart-legend-row chart-' + status);
+    if (status !== 'other') {
+      row.type = 'button';
+      row.addEventListener('click', () => selectComplianceStatus(status));
+    }
+    const name = element('span', 'chart-legend-label');
+    const dot = element('span', 'chart-legend-dot');
+    dot.setAttribute('aria-hidden', 'true');
+    name.append(dot, label);
+    const count = element('span', 'chart-legend-count');
+    const share = element('span', 'chart-legend-share');
+    row.append(name, count, share);
+    legend.append(row);
+    chartEntries.set(status, {row, label, count, share});
+  }
+}
+
+function renderComplianceChart(total, totals, activeStatus) {
+  const canvas = byId('compliance-pie');
+  const drawing = canvas.getContext('2d');
+  const theme = getComputedStyle(canvas);
+  const center = canvas.width / 2;
+  const radius = center * 0.77;
+  const fullCircle = Math.PI * 2;
+  let start = -Math.PI / 2;
+
+  function strokeArc(color, from, to) {
+    if (!drawing) return;
+    drawing.beginPath();
+    drawing.strokeStyle = color;
+    drawing.arc(center, center, radius, from, to);
+    drawing.stroke();
+  }
+
+  if (drawing) {
+    drawing.clearRect(0, 0, canvas.width, canvas.height);
+    drawing.lineWidth = center * 0.30;
+    strokeArc(theme.getPropertyValue('--chart-track').trim(), 0, fullCircle);
+  }
+
+  const description = [];
+  for (const [status, {row, label, count, share}] of chartEntries) {
+    const quantity = totals[status];
+    const ratio = total ? quantity / total : 0;
+    const formattedCount = number.format(quantity);
+    const formattedShare = percent.format(ratio);
+    row.hidden = !quantity && ['other', 'notApplicable', 'pendingEvaluation'].includes(status);
+    count.textContent = formattedCount;
+    share.textContent = formattedShare;
+    if (status !== 'other') row.setAttribute('aria-pressed', status === activeStatus);
+    if (!row.hidden) description.push(label + ' ' + formattedCount + ' (' + formattedShare + ')');
+    if (quantity > 0) {
+      const end = start + fullCircle * ratio;
+      strokeArc(theme.getPropertyValue('--chart-' + status).trim(), start, end);
+      start = end;
+    }
+  }
+
+  byId('chart-total').textContent = number.format(total);
+  canvas.setAttribute('aria-label', total ? description.join(', ') : 'No devices match the current filters');
+}
+
+function renderMetrics(devices, filters) {
+  const scoped = filterDevices(devices, {...filters, status: ''});
+  const totals = Object.fromEntries([...chartLabels.keys()].map(status => [status, 0]));
+  for (const device of scoped) {
+    const status = Object.hasOwn(totals, device.status) ? device.status : 'other';
+    totals[status]++;
+  }
+  renderComplianceChart(scoped.length, totals, filters.status);
+  byId('metric-total').textContent = number.format(scoped.length);
+  byId('metric-noncompliant').textContent = number.format(totals.noncompliant);
+  byId('metric-grace').textContent = number.format(totals.inGracePeriod);
+  byId('metric-compliant').textContent = number.format(totals.compliant);
+  for (const button of metricButtons) button.setAttribute('aria-pressed', button.dataset.status === filters.status);
+}
+
+function deviceRow(device) {
+  const row = element('tr');
+  const name = element('td', 'device-cell');
+  const details = element('div');
+  details.append(element('span', 'device-title', device.name));
+  details.append(element('span', 'device-detail',
+    [platformLabels[device.platform], sourceLabels[device.source], device.serial || device.id].filter(Boolean).join(' · ')));
+  const icon = element('span', 'device-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.append(element('span', 'glyph tablet'));
+  const entry = element('div', 'device-entry');
+  entry.append(icon, details);
+  name.append(entry);
+
+  const status = element('td');
+  const label = device.status === 'other' ? device.rawStatus : statuses[device.status].label;
+  status.append(element('span', 'status-tag ' + device.status, label));
+  if (device.status === 'inGracePeriod' && device.graceUntil) {
+    status.append(element('span', 'cell-note', 'Until ' + device.graceUntil));
+  }
+  row.append(name, element('td', '', device.store || '—'), element('td', '', device.groups.join(' · ') || '—'),
+    status, element('td', '', device.lastCheckIn || '—'));
+  return row;
+}
+
+function emptyRow(scopeHasDevices) {
+  const row = element('tr');
+  const cell = element('td', 'empty-cell');
+  cell.colSpan = 5;
+  cell.append(element('strong', '', scopeHasDevices ? 'No devices match these filters' : 'No devices in this ownership view'));
+  cell.append(scopeHasDevices ? 'Clear or change your filters to see more devices.' : 'Choose another ownership view or import a different CSV.');
+  row.append(cell);
+  return row;
+}
+
+function renderTable(matches, devices, filters) {
+  const pages = Math.ceil(matches.length / pageSize);
+  state.page = Math.min(state.page, Math.max(pages, 1));
+  const start = (state.page - 1) * pageSize;
+  const end = Math.min(state.page * pageSize, matches.length);
+  const rows = matches.slice(start, end).map(deviceRow);
+  byId('device-rows').replaceChildren(...(rows.length ? rows : [emptyRow(devices.length > 0)]));
+  byId('result-summary').textContent = matches.length
+    ? 'Showing ' + number.format(start + 1) + '–' + number.format(end) + ' of ' + number.format(matches.length) + ' devices'
+    : '0 devices shown';
+  byId('page-label').textContent = pages ? state.page + ' / ' + pages : '0 / 0';
+  byId('previous-page').disabled = state.page <= 1;
+  byId('next-page').disabled = state.page >= pages;
+  byId('reset-filters').disabled = !Object.values(filters).some(Boolean);
+  const count = remediationRows(matches).length;
+  byId('export-count').textContent = number.format(count);
+  byId('export-button').disabled = !count;
+  byId('export-summary').textContent = count
+    ? 'Download all matching noncompliant and in-grace-period devices for this ownership view.'
+    : 'No matching devices require remediation.';
+}
+
+function render() {
+  const devices = scopeDevices();
+  const filters = currentFilters();
+  renderMetrics(devices, filters);
+  renderTable(filterDevices(devices, filters), devices, filters);
+}
+
+function setScope(ownership) {
+  state.ownership = ownership;
+  for (const button of ownershipButtons) button.setAttribute('aria-pressed', button.dataset.ownership === ownership);
+  const [scope, description] = descriptions[ownership];
+  byId('overview-scope').textContent = scope;
+  byId('inventory-description').textContent = description;
+  refreshOptions(scopeDevices());
+}
+
+function resetFilters() {
+  for (const input of Object.values(controls)) input.value = '';
+  state.page = 1;
+}
+
+function useDataset(dataset, source, sample, refreshedAt = null) {
+  state.dataset = dataset;
+  state.source = source;
+  state.sample = sample;
+  state.refreshedAt = refreshedAt;
+  resetFilters();
+  setScope('company');
+  renderSource();
+  render();
+}
+
+function notify(message, error = false) {
+  const notice = byId('notice');
+  notice.textContent = message;
+  notice.hidden = !message;
+  notice.classList.toggle('error', error);
+}
+
+byId('import-button').addEventListener('click', () => byId('csv-file').click());
+byId('csv-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const revision = ++state.importRevision;
+  notify('Reading ' + file.name + '…');
+  try {
+    const source = await readCsvFile(file);
+    if (revision !== state.importRevision) return;
+    const dataset = importDevices(source);
+    const prior = state.sample ? [] : state.dataset.devices;
+    const merged = mergeDevices(prior, dataset.devices);
+    const label = choices(merged, 'source').map(value => sourceLabels[value]).join(' + ');
+    useDataset({...dataset, devices: merged}, label, false);
+    const needsReview = dataset.devices.filter(device => device.ownership === 'unknown').length;
+    const skipped = dataset.skipped;
+    const noCompany = !dataset.devices.some(device => device.ownership === 'company');
+    const messages = ['CSV imported.'];
+    if (skipped) messages.push(number.format(skipped) + (skipped === 1 ? ' row did' : ' rows did') + ' not identify a supported device.');
+    if (needsReview) messages.push(number.format(needsReview) + (needsReview === 1 ? ' device has' : ' devices have') + ' unverified ownership.');
+    if (noCompany) messages.push('Open Personal or Needs review to view the imported devices.');
+    notify(messages.join(' '));
+  } catch (error) {
+    if (revision === state.importRevision) notify('Import failed. ' + error.message, true);
+  }
+});
+
+byId('sample-button').addEventListener('click', () => {
+  state.importRevision++;
+  useDataset(importDevices(sampleCsv), 'Demo inventory', true);
+  notify('Sample inventory loaded.');
+});
+
+for (const button of ownershipButtons) {
+  button.addEventListener('click', () => {
+    if (state.ownership === button.dataset.ownership) return;
+    setScope(button.dataset.ownership);
+    state.page = 1;
+    render();
+  });
+}
+
+for (const button of metricButtons) {
+  button.addEventListener('click', () => selectComplianceStatus(button.dataset.status));
+}
+
+for (const [key, input] of Object.entries(controls)) {
+  input.addEventListener(key === 'search' ? 'input' : 'change', () => {
+    state.page = 1;
+    render();
+  });
+}
+byId('reset-filters').addEventListener('click', () => {
+  resetFilters();
+  render();
+});
+byId('previous-page').addEventListener('click', () => {
+  state.page--;
+  render();
+});
+byId('next-page').addEventListener('click', () => {
+  state.page++;
+  render();
+});
+
+byId('export-button').addEventListener('click', () => {
+  const matches = filterDevices(scopeDevices(), currentFilters());
+  if (!remediationRows(matches).length) return;
+  const contents = remediationCsv(matches);
+  const url = URL.createObjectURL(new Blob([contents], {type: 'text/csv;charset=utf-8'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'device-remediation-' + state.ownership + (state.sample ? '-sample' : '') + '.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+const guide = byId('guide');
+for (const id of ['guide-button', 'compact-guide']) byId(id).addEventListener('click', () => guide.showModal());
+byId('close-guide').addEventListener('click', () => guide.close());
+
+function selectNav() {
+  const current = location.hash === '#inventory' ? 'inventory-link' : 'overview-link';
+  for (const id of ['inventory-link', 'overview-link']) {
+    const link = byId(id);
+    link.classList.toggle('selected', current === id);
+    if (current === id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+window.addEventListener('hashchange', selectNav);
+selectNav();
+initializeChart();
+const snapshot = JSON.parse(byId('dashboard-snapshot').textContent);
+if (snapshot) {
+  try {
+    const refreshedAt = new Date(snapshot.fetchedAt);
+    if (!Number.isFinite(refreshedAt.getTime())) throw new Error('Missing refresh timestamp');
+    const dataset = importDevices(snapshot.csv, {allowEmpty: true});
+    const label = choices(dataset.devices, 'source').map(value => sourceLabels[value]).join(' + ') || 'Device inventory';
+    useDataset(dataset, label, false, refreshedAt);
+  } catch {
+    useDataset({devices: [], skipped: 0}, 'Device inventory', false);
+    notify('The inventory snapshot could not be read.', true);
+  }
+} else {
+  useDataset(state.dataset, state.source, state.sample);
+}
+</script>
+</body>
+</html>
+

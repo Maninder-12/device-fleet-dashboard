@@ -1,6 +1,6 @@
-# iPad Fleet Compliance for GitHub Pages
+# Device Fleet Compliance for GitHub Pages
 
-GitHub Actions runs PowerShell at minutes 17 and 47 of each hour and updates a single `index.html`. The page includes store, device group, and compliance filters, an interactive compliance pie chart, separate company and personal views, last check-in, and a remediation CSV export. Use **Last updated** to check when the script last fetched the data. Reload the page to see a more recent published snapshot.
+GitHub Actions runs PowerShell at minutes 17 and 47 of each hour and updates a single `index.html`. The page includes store, device group, and compliance filters, an interactive compliance pie chart, separate company and personal views, last check-in, and a remediation CSV export. Use **Snapshot built** to check when the script last fetched the data. Reload the page to see a more recent published snapshot.
 
 ## Open the demo
 
@@ -11,6 +11,12 @@ The demo starts with synthetic records and supports local CSV import. Build it w
 ```
 
 Open `_site/index.html` in a browser. The built output and the live snapshot are ignored by Git.
+
+## Public demo
+
+GitHub Pages serves `docs/index.html` from `main`. The file contains synthetic records only. Intune and Scalefusion CSVs can be opened through the page’s local import controls. Importing a CSV updates that source without replacing the other source’s loaded devices.
+
+The scheduled workflow below is reserved for private deployments. It verifies the repository and Pages visibility before requesting a Graph token.
 
 ## Deploy privately
 
