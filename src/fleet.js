@@ -5,6 +5,7 @@ const fields = {
   id: ['Device ID', 'Intune Device ID', 'Managed Device ID'],
   compliance: ['Compliance State', 'Compliant State', 'Compliance Status', 'Compliance', 'Device Compliance'],
   source: ['Management Source', 'MDM Provider'],
+  visibility: ['Record Visibility'],
   enrollment: ['Enrollment Type'],
   ownership: ['Ownership', 'Owner Type', 'Device Ownership', 'Managed Device Owner Type', 'Ownership Type'],
   model: ['Model', 'Device Model', 'Hardware Model', 'Product Name'],
@@ -216,6 +217,7 @@ export function importDevices(text, {allowEmpty = false} = {}) {
       id: values.id,
       platform,
       source,
+      summaryOnly: key(values.visibility) === 'summary',
       store: getStore(values.store, names),
       groups: getGroups(values.groups, values.category, names),
       ownership: getOwnership(values.ownership || (source === 'scalefusion' ? values.enrollment : '')),
@@ -277,7 +279,7 @@ export function choices(devices, field) {
 }
 
 export function remediationRows(devices) {
-  return devices.filter(device => statuses[device.status].next);
+  return devices.filter(device => !device.summaryOnly && statuses[device.status].next);
 }
 
 function csvCell(value) {

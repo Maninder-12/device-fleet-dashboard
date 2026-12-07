@@ -14,7 +14,7 @@ Open `_site/index.html` in a browser. The built output and the live snapshot are
 
 ## Public demo
 
-GitHub Pages serves `docs/index.html` from `main`. The file contains synthetic records only. Intune and Scalefusion CSVs can be opened through the page’s local import controls. Importing a CSV updates that source without replacing the other source’s loaded devices.
+GitHub Pages serves `docs/index.html` from `main`. The published snapshot includes only platform, management source, and compliance status from the supplied fleet exports. It uses generic row labels and keeps device-level information in local imports. Importing an Intune or Scalefusion CSV updates that source without replacing the other source’s loaded devices. Remediation downloads include only detailed records.
 
 The scheduled workflow below is reserved for private deployments. It verifies the repository and Pages visibility before requesting a Graph token.
 

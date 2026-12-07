@@ -64,10 +64,11 @@ function updateOptions(control, allLabel, options) {
 }
 
 function refreshOptions(devices) {
-  const storeOptions = choices(devices, 'store').map(value => [value, value]);
-  const groupOptions = choices(devices, 'groups').map(value => [value, value]);
-  if (devices.some(device => !device.store)) storeOptions.push([missingValue, 'Unassigned store']);
-  if (devices.some(device => !device.groups.length)) groupOptions.push([missingValue, 'Unassigned group']);
+  const detailed = devices.filter(device => !device.summaryOnly);
+  const storeOptions = choices(detailed, 'store').map(value => [value, value]);
+  const groupOptions = choices(detailed, 'groups').map(value => [value, value]);
+  if (detailed.some(device => !device.store)) storeOptions.push([missingValue, 'Unassigned store']);
+  if (detailed.some(device => !device.groups.length)) groupOptions.push([missingValue, 'Unassigned group']);
   const oftenUsed = new Set(['noncompliant', 'inGracePeriod', 'compliant']);
   const available = new Set(devices.map(device => device.status));
   const stateOptions = Object.entries(statuses).filter(([value]) => oftenUsed.has(value) || available.has(value))
@@ -81,8 +82,13 @@ function refreshOptions(devices) {
 
 function renderSource() {
   const sourceTag = byId('source-tag');
-  sourceTag.textContent = state.sample ? 'Sample data' : state.refreshedAt ? 'Inventory snapshot' : 'Imported CSV';
+  const hasSummary = state.dataset.devices.some(device => device.summaryOnly);
+  const hasDetails = state.dataset.devices.some(device => !device.summaryOnly);
+  sourceTag.textContent = state.sample ? 'Sample data'
+    : hasSummary ? (hasDetails ? 'Snapshot + imported CSV' : 'Published fleet snapshot')
+    : state.refreshedAt ? 'Inventory snapshot' : 'Imported CSV';
   sourceTag.classList.toggle('imported', !state.sample);
+  byId('summary-detail').hidden = !hasSummary;
   byId('source-name').textContent = state.source;
   const refreshed = byId('last-refresh');
   refreshed.hidden = !state.refreshedAt;
@@ -238,9 +244,14 @@ function renderTable(matches, devices, filters) {
   const count = remediationRows(matches).length;
   byId('export-count').textContent = number.format(count);
   byId('export-button').disabled = !count;
+  const hasSummary = matches.some(device => device.summaryOnly);
   byId('export-summary').textContent = count
-    ? 'Download all matching noncompliant and in-grace-period devices for this ownership view.'
-    : 'No matching devices require remediation.';
+    ? 'Download matching noncompliant and in-grace-period devices from loaded CSVs.'
+    : 'No matching loaded CSV records require remediation.';
+  byId('export-summary-note').hidden = !hasSummary;
+  byId('export-summary-note').textContent = hasSummary
+    ? 'Import CSVs for a device-level remediation list.'
+    : '';
 }
 
 function render() {
